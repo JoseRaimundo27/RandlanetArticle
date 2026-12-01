@@ -54,11 +54,23 @@ Os métodos tradicionais de monitoramento do progresso se baseiam em registros m
 
 Nesse cenário, a integração de ferramentas como a Modelagem da Informação da Construção (BIM) a técnicas de Visão Computacional (CV) em Inteligência Artificia (IA) tem se consolidado como a via mais eficiente para o monitoramento automatizado \cite{Pal2023}. O uso de \textit{Deep Learning} permite processar dados visuais complexos, como nuvens de pontos, visando comparar o modelo planejado (\textit{as-planned}) com a execução real (\textit{as-built}) para extrair informações objetivas de avanço \cite{Reja2022,Braun2020 }.  
 
-Apesar desses avanços, a literatura e as aplicações de monitoramento automatizado ainda concentram-se majoritariamente em edificações verticais, revelando uma lacuna no desenvolvimento de fluxos adaptados às especificidades geométricas e operacionais das pontes. Portanto, este trabalho propõe aplicar a eliminação de ruídos de nuvens de pontos utilizando \textit{deep learning} (RandLA-Net) como etapa necessária para aplicar um fluxo semi-automatizado para o monitoramento do progresso de pontes. O resultado da eliminação de ruídos terá uso em futuros algoritmos de alinhamento geométrico, visando eliminar a carga manual, fornecer dados acionáveis aos gestores e mitigar ineficiências construtivas.
+Apesar desses avanços, a literatura e as aplicações de monitoramento automatizado ainda concentram-se majoritariamente em edificações verticais, revelando uma lacuna no desenvolvimento de fluxos adaptados às especificidades geométricas e operacionais das pontes. 
+
+Portanto, este trabalho propõe aplicar a eliminação de ruídos de nuvens de pontos utilizando \textit{deep learning} (RandLA-Net) como etapa necessária para aplicar um fluxo semi-automatizado para o monitoramento do progresso de pontes. O resultado da eliminação de ruídos terá uso em futuros algoritmos de alinhamento geométrico, visando eliminar a carga manual, fornecer dados acionáveis aos gestores e mitigar ineficiências construtivas.
 
 
+```latex
 \section{Revisão Bibliográfica}
-A RandLA-Net é uma arquitetura de rede neural profunda desenvolvida para a segmentação semântica de grandes nuvens de pontos. Sua proposta combina duas estratégias principais: a amostragem aleatória (\textit{Random Sampling}) e a agregação local de características (\textit{Local Feature Aggregation}). Essa combinação permite reduzir progressivamente a quantidade de pontos processados pela rede, mantendo informações geométricas relevantes para a tarefa de segmentação.
+
+Entre as tecnologias utilizadas para a aquisição de dados em ambientes de construção, destacam-se o \textit{laser scanning} e a fotogrametria, que permitem gerar representações tridimensionais dos ambientes por meio de nuvens de pontos. O \textit{laser scanning} pode ser realizado por sistemas terrestres (TLS) ou móveis (MLS), permitindo diferentes formas de coleta de dados \cite{Reja2022}. Essas representações podem ser utilizadas para identificar elementos construtivos e comparar as condições reais da obra com modelos BIM.
+
+O uso de técnicas de aprendizado de máquina e aprendizado profundo tem contribuído para a automatização do reconhecimento de elementos construtivos. Dimitrov e Golparvar-Fard (2014), Han e Golparvar-Fard (2015) e Han et al. (2018) apresentam aplicações de métodos baseados em aprendizado para a identificação de elementos em ambientes de construção. Mais recentemente, Corneli et al. (2020) utilizaram uma rede neural convolucional baseada em YOLO para detectar sistemas de segurança contra incêndio, enquanto Wang et al. (2022) empregaram a arquitetura DeepLabv3+ para identificar elementos de instalações prediais em imagens de profundidade. Pal et al. (2024), por sua vez, utilizaram Mask R-CNN para detectar diferentes categorias de materiais de construção em imagens panorâmicas.
+
+Apesar dos avanços, métodos baseados em aprendizado profundo apresentam desafios relacionados à necessidade de grandes conjuntos de dados anotados manualmente e à capacidade de generalização em diferentes ambientes de construção (Reja et al., 2022; Paneru e Jeelani, 2021). Além disso, a diversidade de materiais, geometrias e condições de aquisição pode dificultar o reconhecimento dos elementos.
+
+Embora os métodos baseados em imagens sejam amplamente utilizados, as nuvens de pontos também vêm sendo exploradas para o reconhecimento de estruturas tridimensionais. Kim et al. (2022) utilizaram a arquitetura RandLA-Net para detectar e reconstruir estruturas de andaimes a partir de nuvens de pontos, demonstrando o potencial das técnicas de aprendizado profundo para o processamento de dados tridimensionais na construção civil.
+
+A RandLA-Net, proposta por \cite{hu2020randlanet}, é uma arquitetura de rede neural profunda desenvolvida para a segmentação semântica de grandes nuvens de pontos. A arquitetura possibilita o processamento eficiente de grandes nuvens de pontos, mantendo um custo computacional relativamente baixo.
 
 \section{Descrição dos métodos utilizados}
 \subsection{RandLaNET}
@@ -87,9 +99,34 @@ A Figura \ref{fig:randlanet-arq} detalha o módulo \textit{Local Feature Aggrega
 
 \subsubsection{Local Spatial Encoding}
 
-A unidade \textit{LocSE} incorpora informações geométricas locais às características dos pontos. Inicialmente, identifica os $K$ vizinhos mais próximos de cada ponto por meio do algoritmo KNN, considerando a distância euclidiana. Em seguida, codifica as relações espaciais entre o ponto central e seus vizinhos por meio de uma \textit{multiple layer perceptron}(MLP), utilizando suas coordenadas, diferenças posicionais e distâncias. Por fim, essas representações espaciais são concatenadas às características originais dos vizinhos, enriquecendo sua representação com informações geométricas locais.
+A unidade \textit{LocSE} incorpora informações geométricas locais às características dos pontos. Inicialmente, identifica os $K$ vizinhos mais próximos de cada ponto por meio do algoritmo KNN, considerando a distância euclidiana. Em seguida, codifica as relações espaciais entre o ponto central e seus vizinhos por meio de uma \textit{multiple layer perceptron} (MLP), utilizando suas coordenadas, diferenças posicionais e distâncias. Por fim, essas representações espaciais são concatenadas às características originais dos vizinhos, enriquecendo sua representação com informações geométricas locais.
 
 \subsubsection{Attentive Pooling}
+A partir das caracteristicas geométricas extraídas pelo \textit{LocSE}, a \textit{Attentive Pooling}  realiza a agregação das características dos pontos vizinhos por meio de um mecanismo de atenção. Primeiramente, uma MLP calcula escores de atenção para as características de cada vizinho, depois é passada a função Softmax, gerando valores probabilísticos. Os resultados são utilizados como pesos para realizar uma soma ponderada das características, produzindo uma representação agregada para cada ponto central. Dessa forma, a rede aprende a atribuir diferentes níveis de importância às informações da vizinhança.
+
+\subsubsection{Dilated Residual Block}
+
+O \textit{Dilated Residual Block} organiza duas aplicações sequenciais de \textit{Local Spatial Encoding} (LocSE) e \textit{Attentive Pooling}. Essa estrutura permite ampliar o campo receptivo de cada ponto, pois, na segunda aplicação, as características dos vizinhos já incorporam informações de suas próprias vizinhanças. Dessa forma, cada ponto passa a receber informações de uma região espacial mais ampla, favorecendo a preservação de detalhes geométricos mesmo após a subamostragem da nuvem. Além disso, o bloco utiliza uma conexão residual (\textit{skip connection}), que permite combinar as características de entrada com as características processadas, facilitando o treinamento da rede.
+
+\subsection{Implementação}
+
+A arquitetura foi implementada com quatro módulos \textit{Dilated Residual Block}, cada um seguido por uma etapa de \textit{Random Sampling}, formando o encoder da rede. Cada bloco residual contém duas aplicações sequenciais de \textit{LocSE} e \textit{Attentive Pooling}, conforme descrito a Figura \ref{fig:implementation}.
+
+\begin{figure}[htbp]
+	\centering
+	\includegraphics[width=0.5\textwidth]{figs/implementation.png}
+	\caption{Modelagem da implementação}
+	\label{fig:implementation}
+\end{figure}
+
+Os experimentos foram realizados em um computador com as seguintes configurações de hardware:
+
+\begin{itemize}
+	\item \textbf{CPU:} Intel Core i7-12700KF (12 núcleos e 20 threads);
+	\item \textbf{GPU:} NVIDIA GeForce RTX 3080;
+	\item \textbf{Memória RAM:} 64 GB DDR4 3200 MHz;
+	\item \textbf{Armazenamento:} HDD Seagate SkyHawk de 4 TB.
+\end{itemize}
 \subsection{Dados Utilizados}
 \subsubsection{SemanticBridge}
 
@@ -122,7 +159,7 @@ Os dados foram divididos em treinamento, validação e teste na proporção apro
 
 \subsubsection{Dados do Getec}
 	
-Os dados fazem parte do projeto de pesquisa Método automatizado para monitoramento do avanço físico de obras de infraestrutura com uso do BIM 4D e fotogrametria que está sendo conduzido pelo Grupo de Pesquisa e Extensão em Gestão e Tecnologia das Construções (GETEC) em parceria com uma concessionária de infraestrutura de grande porte, reconhecida por sua atuação abrangente em obras e serviços de transporte na América Latina.
+Os dados fazem parte do projeto de pesquisa de métodos automatizado para monitoramento do avanço físico de obras de infraestrutura com uso do BIM 4D e fotogrametria que está sendo conduzido pelo Grupo de Pesquisa e Extensão em Gestão e Tecnologia das Construções (GETEC) da Universidade Federal da Bahia (UFBA), em parceria com uma concessionária de infraestrutura de grande porte, reconhecida por sua atuação abrangente em obras e serviços de transporte na América Latina.
 
 A obra analisada localiza-se na Via Dutra (BR-116), no estado do Rio de Janeiro, abrangendo um trecho de 16 km (8 km por sentido), que inclui a construção de 93 contenções e 24 obras de arte especiais. 
 
@@ -133,12 +170,153 @@ A obra analisada localiza-se na Via Dutra (BR-116), no estado do Rio de Janeiro,
 	\label{fig:obra_real}
 \end{figure}
 
-As Obras de Artes Especiais (OAE), escolhidas durante essa fase do projeto foram as nomeadas D19 e S07 por estarem em fases distintas de construção, permitindo discussões sobre o uso das ferramentas, parâmetros e processos em diferentes cenários. OAE D19 trata-se de um viaduto composto por 18 pilares, 67 vigas e com aproximadamente 425 m de extensão de pavimento. A OAE S07 é composta por 8 pilares, 38 vigas e com aproximadamente 222m de extensão. Neste estudo as essas OAEs foram utilizadas para validação do modelo.
+As Obras de Arte Especiais (OAEs) selecionadas para este estudo foram D19 e S07. A escolha considerou suas diferentes fases de construção, permitindo avaliar o uso das ferramentas, parâmetros e processos em cenários distintos.
+
+\begin{itemize}
+	\item \textbf{OAE D19:} viaduto composto por 18 pilares, 67 vigas e aproximadamente 425 m de extensão de pavimento.
+	
+	\item \textbf{OAE S07:} composta por 8 pilares, 38 vigas e aproximadamente 222 m de extensão.
+\end{itemize}
+
+Inicialmente, nenhuma das OAES foram utilizadas no treinamento do modelo, apenas para resultado. 
 
 \section{Resultados}
+\subsection{Resultados da primeira execução com e sem RGB}
+
+Inicialmente, foram avaliados os resultados da segmentação semântica utilizando informações geométricas e de cor (RGB) das nuvens de pontos. Apenas dados da \textit{SemanticBridge} foram utilizadas no treinamento, conforme previamente mencionado. Os experimentos contemplaram o conjunto SemanticBridge e as duas Obras de Arte Especiais (OAEs) do conjunto GETEC, denominadas D19 e S07.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Resultados da segmentação com informações RGB.}
+	\label{tab:resultados_rgb}
+	\begin{tabular}{lccc}
+		\hline
+		\textbf{Métrica} & \textbf{SemanticBridge} & \textbf{D19} & \textbf{S07} \\
+		\hline
+		IoU -- Ambiente & 0,9557 & 0,8961 & 0,8749 \\
+		IoU -- Ponte & 0,9025 & 0,4654 & 0,1942 \\
+		mIoU & 0,9291 & 0,6808 & 0,5346 \\
+		Precisão -- Ponte & 0,9462 & 0,7555 & 0,4574 \\
+		Recall -- Ponte & 0,9514 & 0,5480 & 0,2523 \\
+		F1-score -- Ponte & 0,9488 & 0,6352 & 0,3252 \\
+		Acurácia global & 0,9686 & 0,9048 & 0,8786 \\
+		\hline
+	\end{tabular}
+	\begin{flushleft}
+		\footnotesize Fonte: Elaborado pelo autor.
+	\end{flushleft}
+\end{table}
+
+A Tabela~\ref{tab:resultados_rgb} apresenta as métricas obtidas para cada conjunto de dados. No SemanticBridge, o modelo alcançou IoU de 0,9025 para a classe ponte e mIoU de 0,9291. Para o conjunto GETEC, os resultados foram inferiores, com IoU de 0,4654 para a OAE D19 e 0,1942 para a OAE S07.
+
+Na OAE D19, o IoU da classe ponte foi de 0,4654, enquanto na S07 foi de 0,1942, acompanhado de F1-score de 0,3252. Uma possível explicação para o desempenho inferior na S07 está relacionada ao ângulo de aquisição das imagens fotogramétricas, predominantemente superior, que pode ter limitado a representação de determinadas superfícies e características geométricas da estrutura na nuvem de pontos.
+
+A Figura~\ref{fig:d19-pred} apresenta um exemplo da predição obtida para a OAE D19. A interpretação dos resultados deve considerar também as limitações do \textit{ground truth}, cuja rotulagem foi realizada manualmente e pode introduzir inconsistências na avaliação quantitativa.
+
+\begin{figure}[htbp]
+	\centering
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{figs/d19-before.png}
+		\caption*{(a) Nuvem de pontos original.}
+	\end{minipage}
+	\hfill
+	\begin{minipage}{0.48\textwidth}
+		\centering
+		\includegraphics[width=\textwidth]{figs/d19-pred.png}
+		\caption*{(b) Resultado da predição.}
+	\end{minipage}
+	\caption{Comparação da nuvem de pontos da OAE D19 antes e após a segmentação.}
+	\label{fig:d19-pred}
+\end{figure}
+
+Em seguida, foram realizados experimentos utilizando apenas as informações geométricas das nuvens de pontos, sem considerar os atributos de cor (RGB). A Tabela~\ref{tab:resultados_sem_rgb} apresenta os resultados obtidos nessa configuração.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Resultados da segmentação sem utilização de informações RGB.}
+	\label{tab:resultados_sem_rgb}
+	\begin{tabular}{lccc}
+		\hline
+		\textbf{Métrica} & \textbf{SemanticBridge} & \textbf{D19} & \textbf{S07} \\
+		\hline
+		IoU -- Ambiente & 0,9545 & 0,8865 & 0,8842 \\
+		IoU -- Ponte & 0,8985 & 0,3849 & 0,1513 \\
+		mIoU & 0,9265 & 0,6357 & 0,5177 \\
+		Precisão -- Ponte & 0,9534 & 0,7596 & 0,5326 \\
+		Recall -- Ponte & 0,9397 & 0,4383 & 0,1745 \\
+		F1-score -- Ponte & 0,9465 & 0,5558 & 0,2628 \\
+		Acurácia global & 0,9675 & 0,8940 & 0,8865 \\
+		\hline
+	\end{tabular}
+	\begin{flushleft}
+		\footnotesize Fonte: Elaborado pelo autor.
+	\end{flushleft}
+\end{table}
+
+Sem as informações RGB, o SemanticBridge apresentou IoU de 0,8985 para a classe ponte e mIoU de 0,9265, valores próximos aos obtidos com RGB. Para a OAE D19, o IoU foi de 0,3849 e o F1-score de 0,5558, enquanto na S07 foram registrados 0,1513 e 0,2628, respectivamente.
+
+De modo geral, a remoção dos atributos RGB provocou pequenas reduções nas métricas do SemanticBridge e reduções mais expressivas nas OAEs do conjunto GETEC. A S07 apresentou os menores resultados nas duas configurações, mantendo a tendência observada nos experimentos com RGB.
+
+\subsubsection{Resultados após a inclusão da OAE S07 no treinamento}
+
+Na segunda execução, o modelo foi inicializado a partir do melhor checkpoint da primeira execução e submetido a um novo treinamento, com a inclusão da nuvem de pontos da OAE S07 no conjunto de treinamento. O objetivo foi avaliar o comportamento do modelo após incorporar dados de uma estrutura com características de aquisição distintas das presentes no conjunto SemanticBridge. Os resultados são vistos na Tabela \ref{tab:resultados_segunda_execucao}.
+
+\begin{table}[htbp]
+	\centering
+	\caption{Resultados da segunda execução, após a inclusão da OAE S07 no treinamento.}
+	\label{tab:resultados_segunda_execucao}
+	\begin{tabular}{lccc}
+		\hline
+		\textbf{Métrica} & \textbf{SemanticBridge} & \textbf{D19} & \textbf{S07} \\
+		\hline
+	
+		IoU -- Ambiente & 0,9546 & 0,9257 & 0,9697 \\
+		IoU -- Ponte & 0,9009 & 0,6186 & 0,8043 \\
+		mIoU & 0,9277 & 0,7722 & 0,8870 \\
+		Precisão -- Ponte & 0,9407 & 0,8263 & 0,8354 \\
+		Recall -- Ponte & 0,9551 & 0,7111 & 0,9557 \\
+		F1-score -- Ponte & 0,9478 & 0,7644 & 0,8915 \\
+		Acurácia global & 0,9679 & 0,9337 & 0,9730 \\
+		\hline
+	\end{tabular}
+	\begin{flushleft}
+		\footnotesize Fonte: Elaborado pelo autor.
+	\end{flushleft}
+\end{table}
+
+
+
+Para a OAE D19, que permaneceu fora do conjunto de treinamento, o modelo alcançou IoU de 0,6186 para a classe ponte e F1-score de 0,7644, com acurácia global de 0,9337. Em comparação com a primeira execução, que apresentou IoU de 0,4654 e F1-score de 0,6352, houve uma melhora de 0,1532 no IoU e de 0,1292 no F1-score.
+
+No conjunto SemanticBridge, o modelo manteve desempenho próximo ao da execução anterior, alcançando IoU de 0,9009 para a classe ponte e mIoU de 0,9277. A pequena variação em relação aos resultados anteriores indica que a inclusão da S07 no treinamento não comprometeu significativamente o desempenho nesse conjunto de teste.
+
+Para a OAE S07, o modelo apresentou IoU de 0,8043 e F1-score de 0,8915. Esses valores representam uma melhora expressiva em relação à primeira execução, na qual foram obtidos IoU de 0,1942 e F1-score de 0,3252. Entretanto, como essa OAE foi incorporada ao conjunto de treinamento, seus resultados devem ser interpretados como uma avaliação sobre dados utilizados no ajuste do modelo, não sendo diretamente comparáveis aos resultados de teste das demais cenas.
+\section{Discussão dos Resultados}
+
+Na primeira execução, observou-se que a utilização de informações RGB não foi determinante para o desempenho do modelo no conjunto SemanticBridge. Os resultados sem RGB foram próximos aos obtidos com RGB, enquanto nas OAEs D19 e S07 houve diferenças mais expressivas. Esse comportamento sugere que as características geométricas das nuvens de pontos tiveram papel importante na segmentação, embora os resultados também tenham sido influenciados pelas particularidades dos dados de cada conjunto.
+
+Para o SemanticBridge, os resultados foram bons e consistentes nas duas configurações. Sem RGB, o modelo alcançou IoU de 0,8985 para a classe ponte e mIoU de 0,9265, valores próximos aos obtidos com RGB (0,9025 e 0,9291, respectivamente). Esse comportamento indica que, nesse conjunto, as informações geométricas foram suficientes para distinguir adequadamente as estruturas da ponte do ambiente, sem que a informação de cor proporcionasse ganhos expressivos.
+
+Na OAE D19, os resultados da primeira execução foram inferiores aos do SemanticBridge. O IoU da classe ponte passou de 0,4654 com RGB para 0,3849 sem RGB, enquanto o F1-score passou de 0,6352 para 0,5558. A avaliação desses indicadores deve considerar as limitações do \textit{ground truth}, cuja construção foi realizada manualmente e está sujeita a inconsistências e imprecisões na rotulagem dos pontos, podendo influenciar as métricas calculadas.
+
+Por outro lado, a OAE S07 apresentou os menores resultados na primeira execução. O IoU da classe ponte foi de 0,1942 com RGB e 0,1513 sem RGB, enquanto o F1-score foi de 0,3252 e 0,2628, respectivamente. Esses valores indicaram dificuldade do modelo em identificar os pontos pertencentes à estrutura. Uma possível explicação está relacionada ao processo de aquisição fotogramétrica, cujas imagens foram capturadas predominantemente de um ângulo superior. Essa condição pode ter limitado a representação de determinadas superfícies e elementos estruturais, reduzindo a quantidade de informações geométricas disponíveis para a segmentação.
+
+Na segunda execução, a inclusão da nuvem de pontos da S07 no conjunto de treinamento resultou em mudanças expressivas nas métricas das OAEs do conjunto GETEC. Para a D19, que permaneceu fora do treinamento, o IoU da classe ponte aumentou de 0,4654 para 0,6186, enquanto o F1-score passou de 0,6352 para 0,7644. Esse resultado indica uma melhora na capacidade de segmentação do modelo para uma estrutura que não participou do treinamento.
+
+Na S07, o IoU da classe ponte passou de 0,1942 para 0,8043, e o F1-score aumentou de 0,3252 para 0,8915. Entretanto, é importante destacar que essa nuvem foi incorporada ao conjunto de treinamento da segunda execução. Portanto, esses indicadores representam o desempenho sobre dados utilizados no ajuste do modelo e não constituem uma avaliação independente de generalização. Já no SemanticBridge, o IoU da classe ponte permaneceu praticamente estável, passando de 0,9025 para 0,9009, indicando que a inclusão da S07 não comprometeu significativamente o desempenho no conjunto de teste.
+
+É importante considerar também as diferenças entre as tecnologias utilizadas na geração das nuvens de pontos. Enquanto o \textit{laser scanning} realiza medições por meio de pulsos laser, a fotogrametria reconstrói a geometria a partir de imagens sobrepostas. Essas tecnologias apresentam características distintas de densidade, distribuição, precisão e cobertura dos pontos. Consequentemente, as nuvens geradas podem apresentar diferentes níveis de detalhamento e representação das superfícies, o que pode influenciar o desempenho de modelos de aprendizado profundo. Assim, diferenças entre os resultados dos conjuntos não devem ser atribuídas exclusivamente à arquitetura utilizada, mas também às características dos dados de entrada e aos respectivos processos de aquisição.
+
+Outra limitação relevante é a quantidade reduzida de dados de treinamento. A disponibilidade de poucas cenas pode restringir a diversidade de características geométricas e condições de aquisição apresentadas ao modelo durante o treinamento, dificultando sua capacidade de generalização para nuvens com características distintas. Essa limitação ganha importância diante da heterogeneidade entre os conjuntos avaliados, especialmente considerando as diferenças entre os métodos de aquisição e as condições de captura.
 
 \section{Conclusão}
 
+Conclui-se que os experimentos demonstram o potencial da arquitetura RandLA-Net para a segmentação semântica de nuvens de pontos de estruturas de pontes, especialmente em conjuntos com características mais favoráveis, como o SemanticBridge. Na primeira execução, os resultados da D19 e, principalmente, da S07 evidenciaram dificuldades na segmentação das nuvens do conjunto GETEC. Entretanto, após a inclusão da S07 no treinamento, observou-se uma melhora expressiva nas métricas da D19, que permaneceu fora do conjunto de treinamento, indicando uma possível contribuição dessa inclusão para a capacidade de segmentação em dados com características semelhantes.
+
+Os resultados do SemanticBridge permaneceram estáveis entre as execuções, enquanto a comparação entre os experimentos com e sem RGB demonstrou que as informações geométricas, isoladamente, foram suficientes para alcançar desempenho próximo ao obtido com os atributos de cor nesse conjunto. Ressalta-se, contudo, que o resultado da S07 na segunda execução corresponde a dados utilizados no treinamento, não permitindo avaliar sua capacidade de generalização para essa estrutura.
+
+Por fim, os experimentos evidenciaram limitações relacionadas à quantidade de dados disponíveis, à rotulagem manual do \textit{ground truth} e às diferenças entre os processos de aquisição por \textit{laser scanning} e fotogrametria. Como trabalhos futuros, destacam-se a ampliação da base de treinamento, a revisão das anotações, a inclusão de novas estruturas e a avaliação do modelo em nuvens de pontos provenientes de diferentes condições de aquisição, visando aprimorar sua robustez e capacidade de generalização.
 
 
 \begin{thebibliography}{00}
